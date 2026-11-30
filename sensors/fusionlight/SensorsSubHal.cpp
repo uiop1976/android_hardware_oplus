@@ -6,8 +6,12 @@
 #include "SensorsSubHal.h"
 
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <utility>
 
 #include <android-base/logging.h>
@@ -369,10 +373,23 @@ void SensorsSubHal::emitFusionEvent(Event event) {
         return;
     }
     if (std::isfinite(event.u.scalar) && event.u.scalar >= 0.0f) {
-        FILE* fp = fopen("/data/vendor/display/aod_als_lux", "we");
-        if (fp != nullptr) {
-            fprintf(fp, "%d\n", static_cast<int>(event.u.scalar + 0.5f));
-            fclose(fp);
+        constexpr char kTmpPath[] = "/data/vendor/display/.aod_als_lux.tmp";
+        constexpr char kLuxPath[] = "/data/vendor/display/aod_als_lux";
+        int fd = open(kTmpPath, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+        if (fd >= 0) {
+            char buf[32];
+            int len = std::snprintf(buf, sizeof(buf), "%d\n",
+                                    static_cast<int>(event.u.scalar + 0.5f));
+            if (len > 0 && len < static_cast<int>(sizeof(buf))) {
+                (void)fchmod(fd, 0644);
+                ssize_t written = write(fd, buf, static_cast<size_t>(len));
+                close(fd);
+                if (written == len) {
+                    (void)rename(kTmpPath, kLuxPath);
+                }
+            } else {
+                close(fd);
+            }
         }
     }
     std::vector<Event> events;

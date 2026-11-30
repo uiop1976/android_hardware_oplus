@@ -73,6 +73,7 @@
 #define AOD_GEAR_UP_LUX 35
 #define AOD_GEAR_DOWN_LUX 22
 #define AOD_GEAR_CONFIRM_TICKS 6
+#define AID_SYSTEM 1000
 
 static volatile sig_atomic_t g_stop = 0;
 
@@ -114,6 +115,19 @@ static int read_trim(const char* path, char* buf, size_t size) {
 
 static int write_value(const char* path, const char* value) {
     int fd = open(path, O_WRONLY | O_CLOEXEC);
+    if (fd < 0 && errno == EACCES && geteuid() == 0) {
+        /* dsi_cmd is chowned to system:system 0644 by vendor init; drop euid to
+         * AID_SYSTEM instead of requiring CAP_DAC_OVERRIDE. */
+        if (seteuid(AID_SYSTEM) == 0) {
+            fd = open(path, O_WRONLY | O_CLOEXEC);
+            int saved_errno = errno;
+            if (seteuid(0) < 0) {
+                __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "restore euid 0: %s",
+                                    strerror(errno));
+            }
+            errno = saved_errno;
+        }
+    }
     if (fd < 0) {
         __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "open %s: %s", path, strerror(errno));
         return 0;
