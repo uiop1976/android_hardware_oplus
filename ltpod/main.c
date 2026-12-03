@@ -82,11 +82,46 @@ static void on_signal(int sig) {
     g_stop = 1;
 }
 
-/* Reads a one-line sysfs node and trims surrounding whitespace. */
+static int open_as_euid(const char* path, int flags, uid_t target_euid) {
+    uid_t orig_euid = geteuid();
+    if (target_euid == orig_euid) {
+        return open(path, flags | O_CLOEXEC);
+    }
+    if (seteuid(target_euid) != 0) {
+        return -1;
+    }
+    int fd = open(path, flags | O_CLOEXEC);
+    int saved_errno = errno;
+    if (seteuid(orig_euid) < 0) {
+        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "restore euid %u: %s",
+                            (unsigned)orig_euid, strerror(errno));
+    }
+    errno = saved_errno;
+    return fd;
+}
+
+/* Opens a sysfs or vendor data path, switching euid to AID_SYSTEM for
+ * system-owned nodes (dsi_cmd, /data/vendor/display/aod_als_lux) before the
+ * first open() so Linux DAC never emits CAP_DAC_OVERRIDE/CAP_DAC_READ_SEARCH
+ * audit denials. Falls back to root if needed. */
+static int open_path(const char* path, int flags) {
+    int prefer_system =
+        (strcmp(path, PATH_AOD_ALS_LUX) == 0 || strcmp(path, PATH_DSI_CMD) == 0);
+    uid_t orig_euid = geteuid();
+    uid_t primary = (prefer_system && orig_euid == 0) ? AID_SYSTEM : orig_euid;
+    int fd = open_as_euid(path, flags, primary);
+    if (fd < 0 && errno == EACCES && orig_euid == 0) {
+        uid_t fallback = (primary == AID_SYSTEM) ? 0 : AID_SYSTEM;
+        fd = open_as_euid(path, flags, fallback);
+    }
+    return fd;
+}
+
+/* Reads a one-line sysfs or vendor data node and trims surrounding whitespace. */
 static int read_trim(const char* path, char* buf, size_t size) {
     if (size == 0) return 0;
 
-    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    int fd = open_path(path, O_RDONLY);
     if (fd < 0) return 0;
 
     ssize_t n = read(fd, buf, size - 1);
@@ -114,20 +149,7 @@ static int read_trim(const char* path, char* buf, size_t size) {
 }
 
 static int write_value(const char* path, const char* value) {
-    int fd = open(path, O_WRONLY | O_CLOEXEC);
-    if (fd < 0 && errno == EACCES && geteuid() == 0) {
-        /* dsi_cmd is chowned to system:system 0644 by vendor init; drop euid to
-         * AID_SYSTEM instead of requiring CAP_DAC_OVERRIDE. */
-        if (seteuid(AID_SYSTEM) == 0) {
-            fd = open(path, O_WRONLY | O_CLOEXEC);
-            int saved_errno = errno;
-            if (seteuid(0) < 0) {
-                __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "restore euid 0: %s",
-                                    strerror(errno));
-            }
-            errno = saved_errno;
-        }
-    }
+    int fd = open_path(path, O_WRONLY);
     if (fd < 0) {
         __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "open %s: %s", path, strerror(errno));
         return 0;
