@@ -15,6 +15,6 @@ public interface IOplusTaskInfoChangeListener extends IInterface {
         }
     }
 
-    default void onVisibleTasksInfoChange(java.util.List list) {
+    default void onVisibleTasksInfoChange(java.util.List<android.app.ActivityManager.RunningTaskInfo> list) {
     }
 }
