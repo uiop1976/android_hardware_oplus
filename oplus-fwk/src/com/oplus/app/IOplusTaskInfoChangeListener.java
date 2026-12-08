@@ -14,4 +14,7 @@ public interface IOplusTaskInfoChangeListener extends IInterface {
             return this;
         }
     }
+
+    default void onVisibleTasksInfoChange(java.util.List list) {
+    }
 }

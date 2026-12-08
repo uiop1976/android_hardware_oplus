@@ -87,4 +87,8 @@ public class OplusActivityTaskManager extends OplusBaseActivityTaskManager imple
             reply.recycle();
         }
     }
+
+    public List<OplusAppInfo> getVisibleTasks(int displayId) {
+        return new ArrayList<>();
+    }
 }

@@ -1,4 +1,5 @@
 package com.oplus.flexiblewindow;
+import java.util.concurrent.Executor;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -34,5 +35,19 @@ public class FlexibleTaskView extends SurfaceView {
         default void onTaskRemovalStarted(int taskId) {}
         default void onBackPressedOnTaskRoot(int taskId) {}
         default void updateTouchRegion(Region region) {}
+    }
+
+    public void release() {
+    }
+
+    public void resize(Rect bounds) {
+    }
+
+    public void setListener(Executor executor, Listener listener) {
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        super.setVisibility(visibility);
     }
 }

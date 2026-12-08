@@ -19,6 +19,7 @@ public class ViewTreeObserver {
     public void removeOnComputeInternalInsetsListener(OnComputeInternalInsetsListener listener) {}
 
     public static class InternalInsetsInfo {
+        public static final int TOUCHABLE_INSETS_REGION = 3;
         private final android.view.ViewTreeObserver.InternalInsetsInfo mInfo;
 
         public InternalInsetsInfo(android.view.ViewTreeObserver.InternalInsetsInfo info) {

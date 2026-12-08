@@ -5,4 +5,8 @@ public class OplusExtraConfiguration {
     public OplusExtraConfiguration() {}
     public int mFont = 0;
     public int mThemeChangedFlags = 0;
+
+    public int mFontVariationSettings = 0;
+    public long mMaterialColor = 0L;
+    public int mUserId = 0;
 }

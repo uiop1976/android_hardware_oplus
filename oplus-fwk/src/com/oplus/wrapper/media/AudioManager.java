@@ -11,4 +11,6 @@ public class AudioManager {
     public AudioManager(android.media.AudioManager manager) {
         mManager = manager;
     }
+
+    public static final int STREAM_SYSTEM_ENFORCED = 7;
 }

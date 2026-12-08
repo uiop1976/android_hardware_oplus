@@ -1,4 +1,6 @@
 package android.app;
+import com.oplus.osense.complexscene.OplusComplexSceneObserver;
+import android.content.Intent;
 
 import android.app.ActivityManager;
 import android.content.ComponentName;
@@ -128,5 +130,20 @@ public class OplusActivityManager extends OplusBaseActivityManager implements IO
 
     public boolean registerTaskInfoChangeListener(com.oplus.app.OplusTaskInfoChangeListener listener, int arg1, int arg2) {
         return true;
+    }
+
+    public boolean registerComplexSceneObserver(Bundle bundle, OplusComplexSceneObserver observer) {
+        return false;
+    }
+
+    public boolean unregisterComplexSceneObserver(Bundle bundle, OplusComplexSceneObserver observer) {
+        return false;
+    }
+
+    public boolean requestDeviceFolded(int mode, boolean folded) {
+        return false;
+    }
+
+    public void startActivity(Intent intent) {
     }
 }

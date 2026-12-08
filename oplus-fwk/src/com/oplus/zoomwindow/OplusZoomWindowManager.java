@@ -1,4 +1,6 @@
 package com.oplus.zoomwindow;
+import android.os.Bundle;
+import android.content.Intent;
 
 public class OplusZoomWindowManager {
 
@@ -17,5 +19,13 @@ public class OplusZoomWindowManager {
 
     public boolean unregisterZoomWindowObserver(IOplusZoomWindowObserver observer) {
         return false;
+    }
+
+    public boolean isSupportZoomMode(String target, int userId, String callPkg, Bundle ext) {
+        return false;
+    }
+
+    public int startZoomWindow(Intent intent, Bundle options, int userId, String callPkg) {
+        return -1;
     }
 }
